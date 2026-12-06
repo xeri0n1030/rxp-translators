@@ -507,6 +507,10 @@
         <select id="targetLangSelect"></select>
         <span></span>
 
+        <label for="modelSelect" id="modelLabel"></label>
+        <select id="modelSelect"></select>
+        <span></span>
+
         <label for="apiKeyInput" id="apiKeyLabel"></label>
         <input type="password" id="apiKeyInput" autocomplete="off">
         <div style="display:flex; gap:8px; align-items:center;">
@@ -581,10 +585,16 @@
 
   <script>
     const API_KEY_URL = "https://aistudio.google.com/apikey";
-    const MODEL_NAME = "gemini-3.5-flash-lite";
-    const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent`;
+    const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
-    // Dépôts sources pour guide_<lang>.txt (ex: guide_fr.txt, guide_es.txt) et guide.txt (EN)
+    // Modèles Gemini disponibles
+    const AVAILABLE_MODELS = [
+      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite (gemini-3.5-flash-lite)" },
+      { id: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash-Lite (gemini-3.1-flash-lite)" }
+    ];
+    const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+
+    // Dépôts sources pour guide_<lang>.txt (ex: guide_fr.txt, guide_en.txt, guide_es.txt) et guide.txt
     const OWN_REPO_RAW_BASE = "https://raw.githubusercontent.com/xeri0n1030/rxp-translators/main";
     const REMOTE_REPO_RAW_BASE = "https://raw.githubusercontent.com/Inariaa/rxp_decrypter/main";
 
@@ -596,8 +606,8 @@
 
     // [code, label_fr, label_en, english_prompt_name, wow_locale]
     const TARGET_LANGUAGES = [
-      ["EN", "Anglais (enUS)", "English (enUS)", "English", "enUS"],
       ["FR", "Français (frFR)", "French (frFR)", "French", "frFR"],
+      ["EN", "Anglais (enUS)", "English (enUS)", "English", "enUS"],
       ["DE", "Allemand (deDE)", "German (deDE)", "German", "deDE"],
       ["ES", "Espagnol (esES)", "Spanish (esES)", "Spanish", "esES"],
       ["IT", "Italien (itIT)", "Italian (itIT)", "Italian", "itIT"],
@@ -617,13 +627,13 @@
         tab_plain: "Méthode 1 : Guide local en clair (.lua / .txt)",
         tab_encrypted: "Méthode 2 : Guide intégré (Import BattleTag)",
         plain_hint: "Pour les fichiers guides non chiffrés (.lua ou .txt dans Interface\\AddOns\\RXPGuides).",
-        enc_hint: "La page recherche automatiquement guide_<langue>.txt (ex: guide_fr.txt, guide_es.txt). S'il existe, l'import est généré instantanément sans clé API ; sinon elle bascule sur guide.txt (EN) avec Gemini.",
+        enc_hint: "La page recherche automatiquement guide_<langue>.txt (ex: guide_fr.txt, guide_en.txt, guide_es.txt). S'il existe, l'import est généré instantanément sans clé API ; sinon elle bascule sur guide.txt avec Gemini.",
         auto_guide_loading: "⏳ Recherche de {langFile} (ou guide.txt en secours)...",
-        auto_guide_pretranslated: "⚡ Guide déjà traduit trouvé : {file} ({count} guides, {size} Mo — {source}) • Aucune clé API requise !",
-        auto_guide_fallback: "🌐 {langFile} introuvable → guide anglais {file} chargé ({count} guides, {size} Mo — {source}) • Traduction via Gemini.",
+        auto_guide_pretranslated: "⚡ Guide trouvé : {file} ({count} guides, {size} Mo — {source}) • Aucune clé API requise !",
+        auto_guide_fallback: "🌐 {langFile} introuvable → guide de base {file} chargé ({count} guides, {size} Mo — {source}) • Traduction via Gemini.",
         auto_guide_custom: "📄 Fichier personnalisé actif : {name} ({size} Ko)",
         auto_guide_error: "❌ Impossible de charger {langFile} ou guide.txt ({err}). Cliquez sur Actualiser ou importez un fichier dans Options avancées.",
-        api_optional_note: "⚡ Le fichier {file} est déjà traduit : vous n'avez pas besoin de clé API Gemini pour cette langue ! Saisissez simplement votre BattleTag et cliquez sur Générer.",
+        api_optional_note: "⚡ Le fichier {file} est disponible : vous n'avez pas besoin de clé API Gemini pour cette langue ! Saisissez simplement votre BattleTag et cliquez sur Générer.",
         source_local: "dépôt local",
         source_own_raw: "GitHub (rxp-translators)",
         source_remote: "GitHub distant",
@@ -636,11 +646,12 @@
         target_btag_hint: "(ex: Pseudo#1234 — requis pour l'import WoW)",
         source_btag_label: "BattleTag source :",
         source_btag_hint: "(laisser vide = clé par défaut)",
-        force_translate_chk: "Ignorer guide_<langue>.txt et traduire quand même depuis guide.txt (EN) via Gemini",
+        force_translate_chk: "Ignorer guide_<langue>.txt et traduire quand même depuis guide.txt via Gemini",
         save_plain_copy_chk: "Proposer aussi le téléchargement d'une copie traduite en clair (.txt)",
         export_repo_guide_chk: "Générer aussi {file} (clé par défaut) prêt à héberger sur GitHub",
         config_section: "Langue cible & Configuration Gemini",
         target_lang_label: "Langue cible :",
+        model_label: "Modèle Gemini :",
         api_key_label: "Clé API Gemini :",
         show_key_chk: "Afficher",
         get_key_btn: "Obtenir une clé API",
@@ -677,7 +688,7 @@
         log_reading: "[Méthode 1] Lecture du fichier en clair : {name}",
         log_decoding: "[Méthode 2] Déchiffrement du guide : {name}",
         log_decoded_ok: "[Méthode 2] Déchiffré avec succès : {count} guides extraits ({lines} lignes).",
-        log_instant_skip: "[Méthode 2] {name} est déjà traduit en {lang} -> aucune requête Gemini nécessaire !",
+        log_instant_skip: "[Méthode 2] {name} est prêt pour {lang} -> aucune requête Gemini nécessaire !",
         log_encoding: "[Méthode 2] Ré-encodage pour le BattleTag {btag}...",
         log_encoded_ok: "[Méthode 2] Export import prêt : {name} ({count} guides, {size} Mo).",
         log_repo_export_ok: "[Méthode 2] Fichier dépôt prêt : {name} (clé par défaut, {size} Mo).",
@@ -710,13 +721,13 @@
         tab_plain: "Method 1: Local plain guide (.lua / .txt)",
         tab_encrypted: "Method 2: Built-in guide (BattleTag Import)",
         plain_hint: "For unencrypted guide files (.lua or .txt from Interface\\AddOns\\RXPGuides).",
-        enc_hint: "Automatically fetches guide_<lang>.txt (e.g. guide_fr.txt, guide_es.txt). If available, your WoW import is generated instantly without an API key; otherwise it falls back to English guide.txt with Gemini.",
+        enc_hint: "Automatically fetches guide_<lang>.txt (e.g. guide_fr.txt, guide_en.txt, guide_es.txt). If available, your WoW import is generated instantly without an API key; otherwise it falls back to guide.txt with Gemini.",
         auto_guide_loading: "⏳ Looking for {langFile} (or fallback guide.txt)...",
-        auto_guide_pretranslated: "⚡ Pre-translated guide found: {file} ({count} guides, {size} MB — {source}) • No API key needed!",
-        auto_guide_fallback: "🌐 {langFile} not found → English {file} loaded ({count} guides, {size} MB — {source}) • Will translate via Gemini.",
+        auto_guide_pretranslated: "⚡ Guide found: {file} ({count} guides, {size} MB — {source}) • No API key needed!",
+        auto_guide_fallback: "🌐 {langFile} not found → base {file} loaded ({count} guides, {size} MB — {source}) • Will translate via Gemini.",
         auto_guide_custom: "📄 Custom file active: {name} ({size} KB)",
         auto_guide_error: "❌ Could not auto-load {langFile} or guide.txt ({err}). Click Refresh or pick a file under Advanced options.",
-        api_optional_note: "⚡ {file} is already translated: you do NOT need a Gemini API key for this language! Just enter your BattleTag and click Generate.",
+        api_optional_note: "⚡ {file} is available: you do NOT need a Gemini API key for this language! Just enter your BattleTag and click Generate.",
         source_local: "local repo",
         source_own_raw: "GitHub (rxp-translators)",
         source_remote: "remote GitHub",
@@ -729,11 +740,12 @@
         target_btag_hint: "(e.g. Name#1234 — required for WoW import)",
         source_btag_label: "Source BattleTag:",
         source_btag_hint: "(leave blank = default key)",
-        force_translate_chk: "Ignore guide_<lang>.txt and force Gemini translation from English guide.txt",
+        force_translate_chk: "Ignore guide_<lang>.txt and force Gemini translation from guide.txt",
         save_plain_copy_chk: "Also offer a plain-text translated copy (.txt) download",
         export_repo_guide_chk: "Also generate {file} (default key) ready to host on GitHub",
         config_section: "Target Language & Gemini Configuration",
         target_lang_label: "Target language:",
+        model_label: "Gemini model:",
         api_key_label: "Gemini API Key:",
         show_key_chk: "Show",
         get_key_btn: "Get API Key",
@@ -770,7 +782,7 @@
         log_reading: "[Method 1] Reading plain guide file: {name}",
         log_decoding: "[Method 2] Decrypting guide: {name}",
         log_decoded_ok: "[Method 2] Decrypted successfully: {count} guides extracted ({lines} lines).",
-        log_instant_skip: "[Method 2] {name} is already translated in {lang} -> skipping Gemini API!",
+        log_instant_skip: "[Method 2] {name} is ready for {lang} -> skipping Gemini API!",
         log_encoding: "[Method 2] Re-encoding for BattleTag {btag}...",
         log_encoded_ok: "[Method 2] Import output ready: {name} ({count} guides, {size} MB).",
         log_repo_export_ok: "[Method 2] Repo file ready: {name} (default key, {size} MB).",
@@ -803,6 +815,7 @@
     let uiLang = "fr";
     let activeMethod = "encrypted"; // Méthode 2 par défaut
     let targetLangCode = "FR";
+    let selectedModel = DEFAULT_MODEL;
     let isRunning = false;
     let stopRequested = false;
     let currentAbortController = null;
@@ -951,7 +964,7 @@
       const cacheOpt = forceRefresh ? "no-store" : "default";
       const candidates = [];
 
-      // 1. D'abord chercher le fichier spécifique à la langue (ex: guide_fr.txt, guide_es.txt, guide_de.txt)
+      // 1. D'abord chercher le fichier spécifique à la langue (ex: guide_fr.txt, guide_en.txt, guide_es.txt)
       if (!forceEnglish) {
         if (isHttp) {
           candidates.push({ url: `./${langFile}`, fileName: langFile, isPreTranslated: true, sourceType: "local" });
@@ -961,7 +974,7 @@
         candidates.push({ url: `${REMOTE_REPO_RAW_BASE}/${langFile}`, fileName: langFile, isPreTranslated: true, sourceType: "remote" });
       }
 
-      // 2. En secours (ou si traduction forcée), charger le guide anglais de base guide.txt
+      // 2. En secours (ou si traduction forcée), charger le guide de base guide.txt
       if (isHttp) {
         candidates.push({ url: "./guide.txt", fileName: "guide.txt", isPreTranslated: false, sourceType: "local" });
       } else {
@@ -1251,7 +1264,7 @@
     }
 
     // === Appel API Gemini (REST direct depuis le navigateur) ===
-    async function translateBatch(apiKey, texts, langEnglishName, wowLocale) {
+    async function translateBatch(apiKey, texts, langEnglishName, wowLocale, modelName) {
       const prompt =
         `Translate these World of Warcraft Classic (RestedXP addon) guide lines from English into ${langEnglishName} (WoW locale: ${wowLocale}).\n` +
         `STRICT RULES:\n` +
@@ -1265,8 +1278,9 @@
         `5. Return ONLY a valid JSON array containing the exact same number of strings in the exact same order.\n\n` +
         `Input JSON (${texts.length} items):\n${JSON.stringify(texts)}`;
 
+      const endpoint = `${GEMINI_API_BASE}/${modelName}:generateContent`;
       currentAbortController = new AbortController();
-      const resp = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
+      const resp = await fetch(`${endpoint}?key=${encodeURIComponent(apiKey)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: currentAbortController.signal,
@@ -1370,6 +1384,9 @@
         const cfg = JSON.parse(raw);
         if (cfg.uiLang && UI_TEXTS[cfg.uiLang]) uiLang = cfg.uiLang;
         if (cfg.targetLangCode) targetLangCode = cfg.targetLangCode;
+        if (cfg.selectedModel && AVAILABLE_MODELS.some(m => m.id === cfg.selectedModel)) {
+          selectedModel = cfg.selectedModel;
+        }
         if (cfg.lastMethod === "encrypted" || cfg.lastMethod === "plain") activeMethod = cfg.lastMethod;
         if (cfg.apiKey) document.getElementById("apiKeyInput").value = cfg.apiKey;
         if (cfg.targetBtag) document.getElementById("targetBtagInput").value = cfg.targetBtag;
@@ -1385,6 +1402,7 @@
         const data = {
           uiLang,
           targetLangCode,
+          selectedModel,
           lastMethod: activeMethod,
           saveKey
         };
@@ -1450,6 +1468,7 @@
 
       document.getElementById("configSectionTitle").textContent = t("config_section");
       document.getElementById("targetLangLabel").textContent = t("target_lang_label");
+      document.getElementById("modelLabel").textContent = t("model_label");
       document.getElementById("apiKeyLabel").textContent = t("api_key_label");
       document.getElementById("showKeyText").textContent = t("show_key_chk");
       document.getElementById("getKeyBtn").textContent = t("get_key_btn");
@@ -1483,6 +1502,16 @@
       }
       select.value = targetLangCode;
 
+      const modelSelect = document.getElementById("modelSelect");
+      modelSelect.innerHTML = "";
+      for (const m of AVAILABLE_MODELS) {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        opt.textContent = m.label;
+        modelSelect.appendChild(opt);
+      }
+      modelSelect.value = selectedModel;
+
       renderAutoGuideBanner();
       if (!isRunning) {
         setStatus(t("status_ready"));
@@ -1498,6 +1527,7 @@
       document.getElementById("tabBtnPlain").disabled = running && activeMethod !== "plain";
       document.getElementById("tabBtnEncrypted").disabled = running && activeMethod !== "encrypted";
       document.getElementById("targetLangSelect").disabled = running;
+      document.getElementById("modelSelect").disabled = running;
       document.getElementById("forceTranslateChk").disabled = running;
     }
 
@@ -1525,6 +1555,7 @@
       const batchSize = Math.max(1, parseInt(document.getElementById("batchSizeInput").value, 10) || 40);
       const pauseSec = Math.max(0, parseFloat(document.getElementById("pauseInput").value) || 0);
       const translateDisplayname = document.getElementById("displaynameChk").checked;
+      const activeModel = selectedModel;
 
       let sourceName = "guide.txt";
       let rawFileContent = "";
@@ -1610,7 +1641,7 @@
         let total = 0;
 
         if (skipGemini) {
-          // Guide spécifique à la langue déjà traduit (ex: guide_fr.txt, guide_es.txt, guide_de.txt)
+          // Guide spécifique à la langue déjà prêt (ex: guide_fr.txt, guide_en.txt, guide_es.txt)
           log(t("log_instant_skip", { name: sourceName, lang: langLabel }));
           rebuiltText = lines.join("\n");
         } else {
@@ -1630,7 +1661,7 @@
           const uniqueTexts = Array.from(uniqueSet).sort();
           total = uniqueTexts.length;
 
-          log(t("log_summary", { lang: langLabel, model: MODEL_NAME, total }));
+          log(t("log_summary", { lang: langLabel, model: activeModel, total }));
 
           for (let i = 0; i < total; i += batchSize) {
             if (stopRequested) break;
@@ -1640,7 +1671,7 @@
             for (let attempt = 0; attempt < 5; attempt++) {
               if (stopRequested) break;
               try {
-                const translated = await translateBatch(apiKey, batch, langEnglishName, wowLocale);
+                const translated = await translateBatch(apiKey, batch, langEnglishName, wowLocale, activeModel);
                 for (let k = 0; k < batch.length; k++) {
                   cache[batch[k]] = translated[k];
                 }
@@ -1756,6 +1787,11 @@
       saveConfig();
       refreshCacheCounter();
       fetchGuideForLanguage(targetLangCode, false).catch(() => {});
+    });
+
+    document.getElementById("modelSelect").addEventListener("change", (e) => {
+      selectedModel = e.target.value;
+      saveConfig();
     });
 
     document.getElementById("showKeyChk").addEventListener("change", (e) => {
