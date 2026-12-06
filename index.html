@@ -17,6 +17,7 @@
       --accent-hover: #2563eb;
       --success: #22c55e;
       --danger: #ef4444;
+      --warn: #f59e0b;
       --radius: 10px;
     }
 
@@ -139,6 +140,35 @@
       color: var(--muted);
     }
 
+    .source-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+
+    .source-banner.ok {
+      border-color: rgba(34, 197, 94, 0.5);
+      background: rgba(21, 128, 61, 0.16);
+    }
+
+    .source-banner.fallback {
+      border-color: rgba(59, 130, 246, 0.5);
+      background: rgba(37, 99, 235, 0.14);
+    }
+
+    .source-banner.err {
+      border-color: rgba(239, 68, 68, 0.45);
+      background: rgba(127, 29, 29, 0.18);
+    }
+
     .form-grid {
       display: grid;
       grid-template-columns: 165px 1fr auto;
@@ -179,6 +209,27 @@
       font-size: 0.82rem;
       color: var(--muted);
       white-space: nowrap;
+    }
+
+    details.advanced-box {
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: #121923;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    details.advanced-box summary {
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+      user-select: none;
+    }
+
+    details.advanced-box[open] summary {
+      margin-bottom: 12px;
+      color: var(--text);
     }
 
     .row-flex {
@@ -226,6 +277,11 @@
     button:disabled {
       opacity: 0.45;
       cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.82rem;
     }
 
     .btn-primary {
@@ -328,6 +384,21 @@
       gap: 8px;
     }
 
+    .api-optional-note {
+      display: none;
+      margin: 0 0 12px 0;
+      padding: 8px 12px;
+      border-radius: 6px;
+      background: rgba(21, 128, 61, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      font-size: 0.86rem;
+      color: #bbf7d0;
+    }
+
+    .api-optional-note.visible {
+      display: block;
+    }
+
     @media (max-width: 720px) {
       .form-grid {
         grid-template-columns: 1fr;
@@ -354,16 +425,69 @@
     <!-- Onglets séparant les 2 méthodes -->
     <div>
       <div class="tabs">
-        <button type="button" class="tab-btn active" id="tabBtnPlain" data-tab="plain">
-          Méthode 1 : Guide en clair (.lua / .txt)
+        <button type="button" class="tab-btn active" id="tabBtnEncrypted" data-tab="encrypted">
+          Méthode 2 : Guide intégré (Import BattleTag)
         </button>
-        <button type="button" class="tab-btn" id="tabBtnEncrypted" data-tab="encrypted">
-          Méthode 2 : Guide chiffré (Import BattleTag)
+        <button type="button" class="tab-btn" id="tabBtnPlain" data-tab="plain">
+          Méthode 1 : Guide local en clair (.lua / .txt)
         </button>
       </div>
 
+      <!-- Méthode 2 : Guide intégré (guide_<lang>.txt puis guide.txt en secours) -->
+      <div class="card tab-panel active" id="panelEncrypted">
+        <p class="hint" id="encHint"></p>
+
+        <div class="source-banner" id="autoGuideBanner">
+          <span id="autoGuideStatus"></span>
+          <button type="button" class="btn-sm" id="reloadGuideBtn"></button>
+        </div>
+
+        <div class="form-grid">
+          <label for="targetBtagInput" id="targetBtagLabel"></label>
+          <input type="text" id="targetBtagInput" placeholder="Pseudo#1234">
+          <span class="inline-hint" id="targetBtagHint"></span>
+        </div>
+
+        <details class="advanced-box">
+          <summary id="encAdvancedSummary"></summary>
+          <div class="form-grid">
+            <label for="encFileInput" id="encSrcLabel"></label>
+            <input type="file" id="encFileInput" accept=".txt,*/*">
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span class="inline-hint" id="encFileInfo"></span>
+              <button type="button" class="btn-sm" id="clearEncFileBtn" style="display:none;"></button>
+            </div>
+
+            <label for="sourceBtagInput" id="sourceBtagLabel"></label>
+            <input type="text" id="sourceBtagInput" placeholder="">
+            <span class="inline-hint" id="sourceBtagHint"></span>
+          </div>
+
+          <div class="row-flex">
+            <label class="check-label">
+              <input type="checkbox" id="forceTranslateChk">
+              <span id="forceTranslateText"></span>
+            </label>
+          </div>
+
+          <div class="row-flex">
+            <label class="check-label">
+              <input type="checkbox" id="savePlainCopyChk">
+              <span id="savePlainCopyText"></span>
+            </label>
+          </div>
+
+          <div class="row-flex">
+            <label class="check-label">
+              <input type="checkbox" id="exportRepoGuideChk">
+              <span id="exportRepoGuideText"></span>
+            </label>
+          </div>
+        </details>
+      </div>
+
       <!-- Méthode 1 : Guide en clair -->
-      <div class="card tab-panel active" id="panelPlain">
+      <div class="card tab-panel" id="panelPlain">
         <p class="hint" id="plainHint"></p>
         <div class="form-grid">
           <label for="plainFileInput" id="plainSrcLabel"></label>
@@ -371,36 +495,13 @@
           <span class="inline-hint" id="plainFileInfo"></span>
         </div>
       </div>
-
-      <!-- Méthode 2 : Guide chiffré -->
-      <div class="card tab-panel" id="panelEncrypted">
-        <p class="hint" id="encHint"></p>
-        <div class="form-grid">
-          <label for="encFileInput" id="encSrcLabel"></label>
-          <input type="file" id="encFileInput" accept=".txt,*/*">
-          <span class="inline-hint" id="encFileInfo"></span>
-
-          <label for="targetBtagInput" id="targetBtagLabel"></label>
-          <input type="text" id="targetBtagInput" placeholder="Pseudo#1234">
-          <span class="inline-hint" id="targetBtagHint"></span>
-
-          <label for="sourceBtagInput" id="sourceBtagLabel"></label>
-          <input type="text" id="sourceBtagInput" placeholder="">
-          <span class="inline-hint" id="sourceBtagHint"></span>
-        </div>
-
-        <div class="row-flex">
-          <label class="check-label">
-            <input type="checkbox" id="savePlainCopyChk">
-            <span id="savePlainCopyText"></span>
-          </label>
-        </div>
-      </div>
     </div>
 
     <!-- Configuration commune Gemini -->
     <div class="card">
       <h2 class="card-title" id="configSectionTitle"></h2>
+      <div class="api-optional-note" id="apiOptionalNote"></div>
+
       <div class="form-grid">
         <label for="targetLangSelect" id="targetLangLabel"></label>
         <select id="targetLangSelect"></select>
@@ -464,6 +565,7 @@
         <button type="button" class="btn-success" id="downloadResultBtn"></button>
         <button type="button" class="btn-primary" id="copyImportBtn" style="display:none;"></button>
         <button type="button" id="downloadPlainCopyBtn" style="display:none;"></button>
+        <button type="button" id="downloadRepoGuideBtn" style="display:none;"></button>
       </div>
     </div>
 
@@ -471,7 +573,7 @@
     <div class="card">
       <div class="row-flex between" style="margin-top:0; margin-bottom:8px;">
         <h2 class="card-title" id="logSectionTitle" style="margin:0;"></h2>
-        <button type="button" id="clearLogBtn" style="padding:4px 10px; font-size:0.82rem;"></button>
+        <button type="button" class="btn-sm" id="clearLogBtn"></button>
       </div>
       <div id="logArea"></div>
     </div>
@@ -482,7 +584,11 @@
     const MODEL_NAME = "gemini-3.5-flash-lite";
     const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent`;
 
-    // Clé par défaut utilisée par le dépôt GitHub (guide.txt)
+    // Dépôts sources pour guide_<lang>.txt (ex: guide_fr.txt, guide_es.txt) et guide.txt (EN)
+    const OWN_REPO_RAW_BASE = "https://raw.githubusercontent.com/xeri0n1030/rxp-translators/main";
+    const REMOTE_REPO_RAW_BASE = "https://raw.githubusercontent.com/Inariaa/rxp_decrypter/main";
+
+    // Clé par défaut utilisée par les fichiers guide*.txt
     const DEFAULT_CFG = [95, 86, 95, 86, 20, 1, 0, 1, 0];
     const DEFAULT_SOURCE_TAG = DEFAULT_CFG.map(v => String.fromCharCode(v ^ 0x37)).join('');
     const ENCRYPTED_HEADER_RE = /^(\d+)\|(\d+):{1,2}([A-Za-z0-9+/=]+)%/;
@@ -507,18 +613,32 @@
       fr: {
         window_title: "Traducteur de guides RestedXP (Multilingue)",
         ui_lang_label: "Langue :",
-        tab_plain: "Méthode 1 : Guide en clair (.lua / .txt)",
-        tab_encrypted: "Méthode 2 : Guide chiffré (Import BattleTag)",
+        tab_plain: "Méthode 1 : Guide local en clair (.lua / .txt)",
+        tab_encrypted: "Méthode 2 : Guide intégré (Import BattleTag)",
         plain_hint: "Pour les fichiers guides non chiffrés (.lua ou .txt dans Interface\\AddOns\\RXPGuides).",
-        enc_hint: "Décode un guide chiffré (ex: guide.txt), traduit les textes, puis ré-encode avec votre BattleTag pour l'import en jeu.",
+        enc_hint: "La page recherche automatiquement guide_<langue>.txt (ex: guide_fr.txt, guide_es.txt). S'il existe, l'import est généré instantanément sans clé API ; sinon elle bascule sur guide.txt (EN) avec Gemini.",
+        auto_guide_loading: "⏳ Recherche de {langFile} (ou guide.txt en secours)...",
+        auto_guide_pretranslated: "⚡ Guide déjà traduit trouvé : {file} ({count} guides, {size} Mo — {source}) • Aucune clé API requise !",
+        auto_guide_fallback: "🌐 {langFile} introuvable → guide anglais {file} chargé ({count} guides, {size} Mo — {source}) • Traduction via Gemini.",
+        auto_guide_custom: "📄 Fichier personnalisé actif : {name} ({size} Ko)",
+        auto_guide_error: "❌ Impossible de charger {langFile} ou guide.txt ({err}). Cliquez sur Actualiser ou importez un fichier dans Options avancées.",
+        api_optional_note: "⚡ Le fichier {file} est déjà traduit : vous n'avez pas besoin de clé API Gemini pour cette langue ! Saisissez simplement votre BattleTag et cliquez sur Générer.",
+        source_local: "dépôt local",
+        source_own_raw: "GitHub (rxp-translators)",
+        source_remote: "GitHub distant",
+        reload_guide_btn: "Actualiser",
+        enc_advanced_summary: "Options avancées (fichier personnalisé, forcer traduction Gemini, export guide_xx.txt pour GitHub)",
         plain_src_label: "Guide source :",
-        enc_src_label: "Guide chiffré :",
+        enc_src_label: "Autre guide chiffré :",
+        clear_custom_file_btn: "Retirer",
         target_btag_label: "Votre BattleTag :",
-        target_btag_hint: "(ex: Pseudo#1234)",
+        target_btag_hint: "(ex: Pseudo#1234 — requis pour l'import WoW)",
         source_btag_label: "BattleTag source :",
         source_btag_hint: "(laisser vide = clé par défaut)",
+        force_translate_chk: "Ignorer guide_<langue>.txt et traduire quand même depuis guide.txt (EN) via Gemini",
         save_plain_copy_chk: "Proposer aussi le téléchargement d'une copie traduite en clair (.txt)",
-        config_section: "Langue cible & Configuration Gemini (commun aux 2 méthodes)",
+        export_repo_guide_chk: "Générer aussi {file} (clé par défaut) prêt à héberger sur GitHub",
+        config_section: "Langue cible & Configuration Gemini",
         target_lang_label: "Langue cible :",
         api_key_label: "Clé API Gemini :",
         show_key_chk: "Afficher",
@@ -532,35 +652,41 @@
         export_cache_btn: "Exporter cache (.json)",
         clear_cache_btn: "Vider cache",
         start_btn_plain: "▶ Lancer la traduction (Méthode 1 - En clair)",
-        start_btn_encrypted: "▶ Lancer la traduction (Méthode 2 - Chiffré)",
+        start_btn_encrypted: "▶ Traduire avec Gemini (Méthode 2)",
+        start_btn_instant: "⚡ Générer l'import {code} (Instantané - Sans clé API)",
         stop_btn: "■ Arrêter",
         download_plain_btn: "⬇ Télécharger le guide traduit",
         download_enc_btn: "⬇ Télécharger l'import (.txt)",
         copy_import_btn: "📋 Copier l'import pour WoW",
         download_plain_copy_btn: "⬇ Télécharger copie en clair (.txt)",
+        download_repo_guide_btn: "⬇ Télécharger {file} (pour GitHub)",
         log_section: "Journal",
         clear_log_btn: "Effacer",
-        status_ready: "Prêt. Choisissez une méthode, un fichier guide et une langue cible.",
+        status_ready: "Prêt. Choisissez votre langue cible et saisissez votre BattleTag.",
         err_missing_file: "Veuillez sélectionner un fichier source.",
         err_missing_key: "Veuillez saisir votre clé API Gemini.",
-        err_missing_btag: "Veuillez saisir votre BattleTag au format Nom#1234 pour ré-encoder le guide.",
+        err_missing_btag: "Veuillez saisir votre BattleTag au format Nom#1234 pour générer l'import RestedXP.",
         err_pako_missing: "La bibliothèque pako n'est pas chargée. Vérifiez votre connexion Internet puis rechargez la page.",
-        err_enc_in_plain: "Ce fichier ressemble à un guide chiffré (chaîne d'import).\nUtilisez plutôt l'onglet « Méthode 2 : Guide chiffré (Import BattleTag) ».",
+        err_enc_in_plain: "Ce fichier ressemble à un guide chiffré (chaîne d'import).\nUtilisez plutôt l'onglet « Méthode 2 : Guide intégré (Import BattleTag) ».",
         err_invalid_enc: "Format de guide chiffré non reconnu. Si le fichier est déjà lisible en clair, utilisez la Méthode 1.",
         err_decrypt_failed: "Échec du déchiffrement / décompression ({err}). Vérifiez le fichier ou le BattleTag source.",
+        err_auto_fetch: "Échec du téléchargement automatique de {langFile} et guide.txt ({err}).",
         log_api_opened: "Page Google AI Studio ouverte : {url}",
         log_stop_requested: "Arrêt demandé... Finalisation du lot en cours et préparation du fichier.",
         log_reading: "[Méthode 1] Lecture du fichier en clair : {name}",
         log_decoding: "[Méthode 2] Déchiffrement du guide : {name}",
         log_decoded_ok: "[Méthode 2] Déchiffré avec succès : {count} guides extraits ({lines} lignes).",
+        log_instant_skip: "[Méthode 2] {name} est déjà traduit en {lang} -> aucune requête Gemini nécessaire !",
         log_encoding: "[Méthode 2] Ré-encodage pour le BattleTag {btag}...",
         log_encoded_ok: "[Méthode 2] Export import prêt : {name} ({count} guides, {size} Mo).",
+        log_repo_export_ok: "[Méthode 2] Fichier dépôt prêt : {name} (clé par défaut, {size} Mo).",
         log_cache_loaded: "Cache {code} chargé : {count} phrases déjà traduites.",
         log_cache_imported: "Cache {code} importé : {added} phrases fusionnées (total : {total}).",
         log_cache_exported: "Cache {code} exporté ({count} phrases).",
         log_cache_cleared: "Cache {code} vidé.",
         confirm_clear_cache: "Voulez-vous vraiment vider le cache local pour la langue {code} ?",
         log_summary: "Langue : {lang} | Modèle : {model} | Phrases uniques à traduire : {total}",
+        status_done_instant: "Import {lang} généré instantanément depuis {file} !",
         status_done_cache: "Terminé en {lang} (100% récupéré depuis le cache).",
         status_progress: "[{code}] Progression : {done}/{total} ({pct}%)",
         log_batch_ok: "[{code}] Lot {num} OK ({done}/{total} - {pct}%)",
@@ -574,24 +700,38 @@
         log_copied: "Chaîne d'import copiée dans le presse-papiers ({size} Mo). Collez-la dans RestedXP avec Ctrl+V.",
         alert_copied: "Chaîne d'import copiée ({size} Mo) !\nCollez-la dans RestedXP (Import) en jeu avec Ctrl+V.",
         log_fatal: "Erreur fatale : {err}",
-        status_error: "Erreur lors de la traduction.",
+        status_error: "Erreur lors du traitement.",
         err_batch_size: "Attendu {expected} éléments, reçu {got}"
       },
       en: {
         window_title: "RestedXP Guide Translator (Multilingual)",
         ui_lang_label: "Language:",
-        tab_plain: "Method 1: Plain guide (.lua / .txt)",
-        tab_encrypted: "Method 2: Encrypted guide (BattleTag Import)",
+        tab_plain: "Method 1: Local plain guide (.lua / .txt)",
+        tab_encrypted: "Method 2: Built-in guide (BattleTag Import)",
         plain_hint: "For unencrypted guide files (.lua or .txt from Interface\\AddOns\\RXPGuides).",
-        enc_hint: "Decodes an encrypted guide (e.g. guide.txt), translates it, then re-encodes it for your BattleTag to import in-game.",
+        enc_hint: "Automatically fetches guide_<lang>.txt (e.g. guide_fr.txt, guide_es.txt). If available, your WoW import is generated instantly without an API key; otherwise it falls back to English guide.txt with Gemini.",
+        auto_guide_loading: "⏳ Looking for {langFile} (or fallback guide.txt)...",
+        auto_guide_pretranslated: "⚡ Pre-translated guide found: {file} ({count} guides, {size} MB — {source}) • No API key needed!",
+        auto_guide_fallback: "🌐 {langFile} not found → English {file} loaded ({count} guides, {size} MB — {source}) • Will translate via Gemini.",
+        auto_guide_custom: "📄 Custom file active: {name} ({size} KB)",
+        auto_guide_error: "❌ Could not auto-load {langFile} or guide.txt ({err}). Click Refresh or pick a file under Advanced options.",
+        api_optional_note: "⚡ {file} is already translated: you do NOT need a Gemini API key for this language! Just enter your BattleTag and click Generate.",
+        source_local: "local repo",
+        source_own_raw: "GitHub (rxp-translators)",
+        source_remote: "remote GitHub",
+        reload_guide_btn: "Refresh",
+        enc_advanced_summary: "Advanced options (custom file, force Gemini translation, export guide_xx.txt for GitHub)",
         plain_src_label: "Source guide:",
-        enc_src_label: "Encrypted guide:",
+        enc_src_label: "Custom encrypted file:",
+        clear_custom_file_btn: "Clear",
         target_btag_label: "Your BattleTag:",
-        target_btag_hint: "(e.g. Name#1234)",
+        target_btag_hint: "(e.g. Name#1234 — required for WoW import)",
         source_btag_label: "Source BattleTag:",
         source_btag_hint: "(leave blank = default key)",
+        force_translate_chk: "Ignore guide_<lang>.txt and force Gemini translation from English guide.txt",
         save_plain_copy_chk: "Also offer a plain-text translated copy (.txt) download",
-        config_section: "Target Language & Gemini Configuration (shared by both methods)",
+        export_repo_guide_chk: "Also generate {file} (default key) ready to host on GitHub",
+        config_section: "Target Language & Gemini Configuration",
         target_lang_label: "Target language:",
         api_key_label: "Gemini API Key:",
         show_key_chk: "Show",
@@ -605,35 +745,41 @@
         export_cache_btn: "Export cache (.json)",
         clear_cache_btn: "Clear cache",
         start_btn_plain: "▶ Start translation (Method 1 - Plain)",
-        start_btn_encrypted: "▶ Start translation (Method 2 - Encrypted)",
+        start_btn_encrypted: "▶ Translate with Gemini (Method 2)",
+        start_btn_instant: "⚡ Generate {code} import (Instant - No API key)",
         stop_btn: "■ Stop",
         download_plain_btn: "⬇ Download translated guide",
         download_enc_btn: "⬇ Download WoW import (.txt)",
         copy_import_btn: "📋 Copy WoW import string",
         download_plain_copy_btn: "⬇ Download plain copy (.txt)",
+        download_repo_guide_btn: "⬇ Download {file} (for GitHub)",
         log_section: "Log",
         clear_log_btn: "Clear",
-        status_ready: "Ready. Choose a method, a guide file, and a target language.",
+        status_ready: "Ready. Choose your target language and enter your BattleTag.",
         err_missing_file: "Please select a source file.",
         err_missing_key: "Please enter your Gemini API key.",
-        err_missing_btag: "Please enter your BattleTag in Name#1234 format to re-encode the guide.",
+        err_missing_btag: "Please enter your BattleTag in Name#1234 format to generate the RestedXP import.",
         err_pako_missing: "The pako library failed to load. Check your Internet connection and reload the page.",
-        err_enc_in_plain: "This file looks like an encrypted import string.\nPlease switch to the 'Method 2: Encrypted guide (BattleTag Import)' tab.",
+        err_enc_in_plain: "This file looks like an encrypted import string.\nPlease switch to the 'Method 2: Built-in guide (BattleTag Import)' tab.",
         err_invalid_enc: "Unrecognized encrypted guide format. If the file is already readable plain text, use Method 1.",
         err_decrypt_failed: "Decryption/decompression failed ({err}). Check the file or the source BattleTag.",
+        err_auto_fetch: "Automatic download of {langFile} and guide.txt failed ({err}).",
         log_api_opened: "Google AI Studio page opened: {url}",
         log_stop_requested: "Stop requested... Finishing current batch and preparing file.",
         log_reading: "[Method 1] Reading plain guide file: {name}",
-        log_decoding: "[Method 2] Decrypting guide file: {name}",
+        log_decoding: "[Method 2] Decrypting guide: {name}",
         log_decoded_ok: "[Method 2] Decrypted successfully: {count} guides extracted ({lines} lines).",
+        log_instant_skip: "[Method 2] {name} is already translated in {lang} -> skipping Gemini API!",
         log_encoding: "[Method 2] Re-encoding for BattleTag {btag}...",
         log_encoded_ok: "[Method 2] Import output ready: {name} ({count} guides, {size} MB).",
+        log_repo_export_ok: "[Method 2] Repo file ready: {name} (default key, {size} MB).",
         log_cache_loaded: "{code} cache loaded: {count} lines already translated.",
         log_cache_imported: "{code} cache imported: {added} entries merged (total: {total}).",
         log_cache_exported: "{code} cache exported ({count} entries).",
         log_cache_cleared: "{code} cache cleared.",
         confirm_clear_cache: "Are you sure you want to clear the local cache for {code}?",
         log_summary: "Language: {lang} | Model: {model} | Unique lines to translate: {total}",
+        status_done_instant: "{lang} import generated instantly from {file}!",
         status_done_cache: "Done in {lang} (100% loaded from cache).",
         status_progress: "[{code}] Progress: {done}/{total} ({pct}%)",
         log_batch_ok: "[{code}] Batch {num} OK ({done}/{total} - {pct}%)",
@@ -647,23 +793,42 @@
         log_copied: "Import string copied to clipboard ({size} MB). Paste it into RestedXP with Ctrl+V.",
         alert_copied: "Import string copied ({size} MB)!\nPaste it into RestedXP (Import) in-game using Ctrl+V.",
         log_fatal: "Fatal error: {err}",
-        status_error: "Error during translation.",
+        status_error: "Error during processing.",
         err_batch_size: "Expected {expected} items, received {got}"
       }
     };
 
     // === État global ===
     let uiLang = "fr";
-    let activeMethod = "plain"; // "plain" | "encrypted"
+    let activeMethod = "encrypted"; // Méthode 2 par défaut
     let targetLangCode = "FR";
     let isRunning = false;
     let stopRequested = false;
     let currentAbortController = null;
+    let fetchSeqId = 0;
+
+    // Cache mémoire des fichiers guide*.txt téléchargés
+    const fetchedGuideCache = {};
+
+    // État du guide auto-chargé pour la langue sélectionnée
+    let autoGuideState = {
+      status: "loading", // "loading" | "ready" | "error"
+      langCode: "FR",
+      fileName: "guide_fr.txt",
+      isPreTranslated: false,
+      raw: "",
+      count: 0,
+      sizeMB: "0.00",
+      sourceType: "local", // "local" | "own_raw" | "remote"
+      error: ""
+    };
 
     let lastOutputText = "";
     let lastOutputFilename = "";
     let lastPlainCopyText = "";
     let lastPlainCopyFilename = "";
+    let lastRepoGuideText = "";
+    let lastRepoGuideFilename = "";
 
     const memCacheFallback = {};
 
@@ -679,6 +844,174 @@
 
     function getTargetInfo(code = targetLangCode) {
       return TARGET_LANGUAGES.find(x => x[0] === code) || TARGET_LANGUAGES[0];
+    }
+
+    function getLangGuideFilename(code = targetLangCode) {
+      return `guide_${code.toLowerCase()}.txt`;
+    }
+
+    function isInstantModeActive() {
+      if (activeMethod !== "encrypted") return false;
+      const encInput = document.getElementById("encFileInput");
+      if (encInput.files && encInput.files[0]) return false;
+      if (document.getElementById("forceTranslateChk").checked) return false;
+      return autoGuideState.status === "ready" && autoGuideState.isPreTranslated;
+    }
+
+    // === Chargement automatique de guide_<lang>.txt puis guide.txt en secours ===
+    function renderAutoGuideBanner() {
+      const banner = document.getElementById("autoGuideBanner");
+      const statusEl = document.getElementById("autoGuideStatus");
+      const apiNote = document.getElementById("apiOptionalNote");
+      const encInput = document.getElementById("encFileInput");
+      const customFile = encInput.files && encInput.files[0];
+      const langFile = getLangGuideFilename(targetLangCode);
+
+      banner.classList.remove("ok", "fallback", "err");
+      apiNote.classList.remove("visible");
+
+      if (customFile) {
+        banner.classList.add("ok");
+        statusEl.textContent = t("auto_guide_custom", {
+          name: customFile.name,
+          size: (customFile.size / 1024).toFixed(1)
+        });
+        updateStartButtonLabel();
+        return;
+      }
+
+      if (autoGuideState.status === "loading") {
+        statusEl.textContent = t("auto_guide_loading", { langFile });
+      } else if (autoGuideState.status === "ready") {
+        const srcMap = {
+          local: t("source_local"),
+          own_raw: t("source_own_raw"),
+          remote: t("source_remote")
+        };
+        const srcLabel = srcMap[autoGuideState.sourceType] || t("source_remote");
+
+        if (autoGuideState.isPreTranslated) {
+          banner.classList.add("ok");
+          statusEl.textContent = t("auto_guide_pretranslated", {
+            file: autoGuideState.fileName,
+            count: autoGuideState.count,
+            size: autoGuideState.sizeMB,
+            source: srcLabel
+          });
+          if (activeMethod === "encrypted") {
+            apiNote.textContent = t("api_optional_note", { file: autoGuideState.fileName });
+            apiNote.classList.add("visible");
+          }
+        } else {
+          banner.classList.add("fallback");
+          statusEl.textContent = t("auto_guide_fallback", {
+            langFile,
+            file: autoGuideState.fileName,
+            count: autoGuideState.count,
+            size: autoGuideState.sizeMB,
+            source: srcLabel
+          });
+        }
+      } else {
+        banner.classList.add("err");
+        statusEl.textContent = t("auto_guide_error", { langFile, err: autoGuideState.error });
+      }
+
+      updateStartButtonLabel();
+    }
+
+    async function fetchGuideForLanguage(langCode = targetLangCode, forceRefresh = false) {
+      const forceEnglish = document.getElementById("forceTranslateChk").checked;
+      const cacheKey = `${langCode}:${forceEnglish ? "en" : "auto"}`;
+
+      if (!forceRefresh && fetchedGuideCache[cacheKey]) {
+        autoGuideState = { ...fetchedGuideCache[cacheKey] };
+        renderAutoGuideBanner();
+        return autoGuideState;
+      }
+
+      const mySeq = ++fetchSeqId;
+      const langFile = getLangGuideFilename(langCode);
+
+      autoGuideState = {
+        status: "loading",
+        langCode,
+        fileName: langFile,
+        isPreTranslated: false,
+        raw: "",
+        count: 0,
+        sizeMB: "0.00",
+        sourceType: "local",
+        error: ""
+      };
+      renderAutoGuideBanner();
+
+      const isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
+      const cacheOpt = forceRefresh ? "no-store" : "default";
+      const candidates = [];
+
+      // 1. D'abord chercher le fichier spécifique à la langue (ex: guide_fr.txt, guide_es.txt, guide_de.txt)
+      if (!forceEnglish) {
+        if (isHttp) {
+          candidates.push({ url: `./${langFile}`, fileName: langFile, isPreTranslated: true, sourceType: "local" });
+        } else {
+          candidates.push({ url: `${OWN_REPO_RAW_BASE}/${langFile}`, fileName: langFile, isPreTranslated: true, sourceType: "own_raw" });
+        }
+        candidates.push({ url: `${REMOTE_REPO_RAW_BASE}/${langFile}`, fileName: langFile, isPreTranslated: true, sourceType: "remote" });
+      }
+
+      // 2. En secours (ou si traduction forcée), charger le guide anglais de base guide.txt
+      if (isHttp) {
+        candidates.push({ url: "./guide.txt", fileName: "guide.txt", isPreTranslated: false, sourceType: "local" });
+      } else {
+        candidates.push({ url: `${OWN_REPO_RAW_BASE}/guide.txt`, fileName: "guide.txt", isPreTranslated: false, sourceType: "own_raw" });
+      }
+      candidates.push({ url: `${REMOTE_REPO_RAW_BASE}/guide.txt`, fileName: "guide.txt", isPreTranslated: false, sourceType: "remote" });
+
+      let lastErr = "HTTP error";
+      for (const c of candidates) {
+        try {
+          const resp = await fetch(c.url, { cache: cacheOpt });
+          if (!resp.ok) {
+            lastErr = `HTTP ${resp.status}`;
+            continue;
+          }
+          const text = await resp.text();
+          if (!isEncryptedGuideContent(text)) {
+            lastErr = `Invalid ${c.fileName}`;
+            continue;
+          }
+
+          const headerMatch = text.replace(/\s+/g, "").match(ENCRYPTED_HEADER_RE);
+          const resultState = {
+            status: "ready",
+            langCode,
+            fileName: c.fileName,
+            isPreTranslated: c.isPreTranslated,
+            raw: text,
+            count: headerMatch ? parseInt(headerMatch[1], 10) : 0,
+            sizeMB: (new Blob([text]).size / (1024 * 1024)).toFixed(2),
+            sourceType: c.sourceType,
+            error: ""
+          };
+          fetchedGuideCache[cacheKey] = resultState;
+
+          if (mySeq === fetchSeqId) {
+            autoGuideState = { ...resultState };
+            renderAutoGuideBanner();
+          }
+          return resultState;
+        } catch (err) {
+          lastErr = err.message || String(err);
+        }
+      }
+
+      if (mySeq === fetchSeqId) {
+        autoGuideState.status = "error";
+        autoGuideState.error = lastErr;
+        renderAutoGuideBanner();
+      }
+      throw new Error(t("err_auto_fetch", { langFile, err: lastErr }));
     }
 
     // === Stockage IndexedDB pour gros caches JSON ===
@@ -842,7 +1175,7 @@
       };
     }
 
-    // === Parser RestedXP (commun aux 2 méthodes) ===
+    // === Parser RestedXP ===
     function splitLine(line, translateDisplayname = false) {
       const stripped = line.replace(/^\s+/, "");
       const indent = line.slice(0, line.length - stripped.length);
@@ -1007,7 +1340,7 @@
           await navigator.clipboard.writeText(text);
           return;
         } catch {
-          // Fallback ci-dessous (utile en ouverture locale file://)
+          // Fallback ci-dessous (ouverture locale file://)
         }
       }
       const ta = document.createElement("textarea");
@@ -1024,7 +1357,9 @@
       const dotIdx = origName.lastIndexOf(".");
       const base = dotIdx > 0 ? origName.slice(0, dotIdx) : origName;
       const ext = dotIdx > 0 ? origName.slice(dotIdx) : ".txt";
-      return isEncrypted ? `${base}_${langCode}_import.txt` : `${base}_${langCode}${ext}`;
+      const suffixRe = new RegExp(`_${langCode}$`, "i");
+      const cleanBase = suffixRe.test(base) ? base : `${base}_${langCode}`;
+      return isEncrypted ? `${cleanBase}_import.txt` : `${cleanBase}${ext}`;
     }
 
     function loadConfig() {
@@ -1063,8 +1398,17 @@
     }
 
     function updateStartButtonLabel() {
-      const key = activeMethod === "encrypted" ? "start_btn_encrypted" : "start_btn_plain";
-      document.getElementById("startBtn").textContent = t(key);
+      const btn = document.getElementById("startBtn");
+      if (isInstantModeActive()) {
+        btn.textContent = t("start_btn_instant", { code: targetLangCode });
+        btn.classList.remove("btn-primary");
+        btn.classList.add("btn-success");
+      } else {
+        const key = activeMethod === "encrypted" ? "start_btn_encrypted" : "start_btn_plain";
+        btn.textContent = t(key);
+        btn.classList.remove("btn-success");
+        btn.classList.add("btn-primary");
+      }
     }
 
     function switchTab(method) {
@@ -1074,11 +1418,12 @@
       document.getElementById("tabBtnEncrypted").classList.toggle("active", method === "encrypted");
       document.getElementById("panelPlain").classList.toggle("active", method === "plain");
       document.getElementById("panelEncrypted").classList.toggle("active", method === "encrypted");
-      updateStartButtonLabel();
+      renderAutoGuideBanner();
       saveConfig();
     }
 
     function applyUiLanguage() {
+      const langFile = getLangGuideFilename(targetLangCode);
       document.documentElement.lang = uiLang;
       document.title = t("window_title");
       document.getElementById("appTitle").textContent = t("window_title");
@@ -1089,13 +1434,18 @@
       document.getElementById("tabBtnEncrypted").textContent = t("tab_encrypted");
       document.getElementById("plainHint").textContent = t("plain_hint");
       document.getElementById("encHint").textContent = t("enc_hint");
+      document.getElementById("reloadGuideBtn").textContent = t("reload_guide_btn");
+      document.getElementById("encAdvancedSummary").textContent = t("enc_advanced_summary");
       document.getElementById("plainSrcLabel").textContent = t("plain_src_label");
       document.getElementById("encSrcLabel").textContent = t("enc_src_label");
+      document.getElementById("clearEncFileBtn").textContent = t("clear_custom_file_btn");
       document.getElementById("targetBtagLabel").textContent = t("target_btag_label");
       document.getElementById("targetBtagHint").textContent = t("target_btag_hint");
       document.getElementById("sourceBtagLabel").textContent = t("source_btag_label");
       document.getElementById("sourceBtagHint").textContent = t("source_btag_hint");
+      document.getElementById("forceTranslateText").textContent = t("force_translate_chk");
       document.getElementById("savePlainCopyText").textContent = t("save_plain_copy_chk");
+      document.getElementById("exportRepoGuideText").textContent = t("export_repo_guide_chk", { file: langFile });
 
       document.getElementById("configSectionTitle").textContent = t("config_section");
       document.getElementById("targetLangLabel").textContent = t("target_lang_label");
@@ -1111,10 +1461,10 @@
       document.getElementById("exportCacheBtn").textContent = t("export_cache_btn");
       document.getElementById("clearCacheBtn").textContent = t("clear_cache_btn");
 
-      updateStartButtonLabel();
       document.getElementById("stopBtn").textContent = t("stop_btn");
       document.getElementById("copyImportBtn").textContent = t("copy_import_btn");
       document.getElementById("downloadPlainCopyBtn").textContent = t("download_plain_copy_btn");
+      document.getElementById("downloadRepoGuideBtn").textContent = t("download_repo_guide_btn", { file: langFile });
       document.getElementById("downloadResultBtn").textContent =
         activeMethod === "encrypted" ? t("download_enc_btn") : t("download_plain_btn");
 
@@ -1132,6 +1482,7 @@
       }
       select.value = targetLangCode;
 
+      renderAutoGuideBanner();
       if (!isRunning) {
         setStatus(t("status_ready"));
       }
@@ -1142,20 +1493,27 @@
       isRunning = running;
       document.getElementById("startBtn").disabled = running;
       document.getElementById("stopBtn").disabled = !running;
+      document.getElementById("reloadGuideBtn").disabled = running;
       document.getElementById("tabBtnPlain").disabled = running && activeMethod !== "plain";
       document.getElementById("tabBtnEncrypted").disabled = running && activeMethod !== "encrypted";
       document.getElementById("targetLangSelect").disabled = running;
+      document.getElementById("forceTranslateChk").disabled = running;
     }
 
-    function showResultButtons(method, hasPlainCopy) {
+    function showResultButtons(method, hasPlainCopy, hasRepoGuide) {
       const wrap = document.getElementById("resultActions");
       const dlBtn = document.getElementById("downloadResultBtn");
       const copyBtn = document.getElementById("copyImportBtn");
       const plainBtn = document.getElementById("downloadPlainCopyBtn");
+      const repoBtn = document.getElementById("downloadRepoGuideBtn");
 
       dlBtn.textContent = method === "encrypted" ? t("download_enc_btn") : t("download_plain_btn");
       copyBtn.style.display = method === "encrypted" ? "inline-block" : "none";
       plainBtn.style.display = method === "encrypted" && hasPlainCopy ? "inline-block" : "none";
+      repoBtn.style.display = method === "encrypted" && hasRepoGuide ? "inline-block" : "none";
+      if (hasRepoGuide) {
+        repoBtn.textContent = t("download_repo_guide_btn", { file: lastRepoGuideFilename });
+      }
       wrap.classList.add("visible");
     }
 
@@ -1166,19 +1524,32 @@
       const batchSize = Math.max(1, parseInt(document.getElementById("batchSizeInput").value, 10) || 40);
       const pauseSec = Math.max(0, parseFloat(document.getElementById("pauseInput").value) || 0);
       const translateDisplayname = document.getElementById("displaynameChk").checked;
-      const fileInput = document.getElementById(method === "plain" ? "plainFileInput" : "encFileInput");
-      const file = fileInput.files && fileInput.files[0];
 
-      if (!file) {
-        alert(t("err_missing_file"));
-        return;
-      }
-
+      let sourceName = "guide.txt";
+      let rawFileContent = "";
       let targetBtag = "";
       let sourceBtag = DEFAULT_SOURCE_TAG;
       let savePlainCopy = false;
+      let exportRepoGuide = false;
 
-      if (method === "encrypted") {
+      if (method === "plain") {
+        const plainInput = document.getElementById("plainFileInput");
+        const file = plainInput.files && plainInput.files[0];
+        if (!file) {
+          alert(t("err_missing_file"));
+          return;
+        }
+        sourceName = file.name;
+        rawFileContent = await file.text();
+        if (isEncryptedGuideContent(rawFileContent)) {
+          alert(t("err_enc_in_plain"));
+          return;
+        }
+        if (!apiKey) {
+          alert(t("err_missing_key"));
+          return;
+        }
+      } else {
         targetBtag = document.getElementById("targetBtagInput").value.trim();
         if (!BATTLETAG_RE.test(targetBtag)) {
           alert(t("err_missing_btag"));
@@ -1187,18 +1558,7 @@
         const customSrc = document.getElementById("sourceBtagInput").value.trim();
         if (customSrc) sourceBtag = customSrc;
         savePlainCopy = document.getElementById("savePlainCopyChk").checked;
-      }
-
-      if (!apiKey) {
-        alert(t("err_missing_key"));
-        return;
-      }
-
-      const rawFileContent = await file.text();
-
-      if (method === "plain" && isEncryptedGuideContent(rawFileContent)) {
-        alert(t("err_enc_in_plain"));
-        return;
+        exportRepoGuide = document.getElementById("exportRepoGuideChk").checked;
       }
 
       saveConfig();
@@ -1213,86 +1573,128 @@
 
       try {
         let lines = [];
+        let skipGemini = false;
+
         if (method === "plain") {
-          log(t("log_reading", { name: file.name }));
+          log(t("log_reading", { name: sourceName }));
           lines = rawFileContent.split(/\r?\n/);
         } else {
-          log(t("log_decoding", { name: file.name }));
+          const encInput = document.getElementById("encFileInput");
+          const customFile = encInput.files && encInput.files[0];
+          if (customFile) {
+            sourceName = customFile.name;
+            rawFileContent = await customFile.text();
+            skipGemini = false;
+          } else {
+            const loaded = await fetchGuideForLanguage(langCode, false);
+            sourceName = loaded.fileName;
+            rawFileContent = loaded.raw;
+            skipGemini = loaded.isPreTranslated;
+          }
+
+          if (!skipGemini && !apiKey) {
+            setRunningUI(false);
+            setStatus(t("status_ready"), 0);
+            alert(t("err_missing_key"));
+            return;
+          }
+
+          log(t("log_decoding", { name: sourceName }));
           const decoded = decodeRxpEncrypted(rawFileContent, sourceBtag);
           lines = decoded.plainText.split(/\r?\n/);
           log(t("log_decoded_ok", { count: decoded.guideCount, lines: lines.length }));
         }
 
-        const cache = await loadCache(langCode);
-        const existingCount = Object.keys(cache).length;
-        if (existingCount > 0) {
-          log(t("log_cache_loaded", { code: langCode, count: existingCount }));
-        }
+        let rebuiltText = "";
+        let total = 0;
 
-        const parsed = lines.map(line => splitLine(line, translateDisplayname));
-        const uniqueSet = new Set();
-        for (const p of parsed) {
-          if (p && !Object.prototype.hasOwnProperty.call(cache, p[1])) {
-            uniqueSet.add(p[1]);
+        if (skipGemini) {
+          // Guide spécifique à la langue déjà traduit (ex: guide_fr.txt, guide_es.txt, guide_de.txt)
+          log(t("log_instant_skip", { name: sourceName, lang: langLabel }));
+          rebuiltText = lines.join("\n");
+        } else {
+          const cache = await loadCache(langCode);
+          const existingCount = Object.keys(cache).length;
+          if (existingCount > 0) {
+            log(t("log_cache_loaded", { code: langCode, count: existingCount }));
           }
-        }
-        const uniqueTexts = Array.from(uniqueSet).sort();
-        const total = uniqueTexts.length;
 
-        log(t("log_summary", { lang: langLabel, model: MODEL_NAME, total }));
+          const parsed = lines.map(line => splitLine(line, translateDisplayname));
+          const uniqueSet = new Set();
+          for (const p of parsed) {
+            if (p && !Object.prototype.hasOwnProperty.call(cache, p[1])) {
+              uniqueSet.add(p[1]);
+            }
+          }
+          const uniqueTexts = Array.from(uniqueSet).sort();
+          total = uniqueTexts.length;
 
-        for (let i = 0; i < total; i += batchSize) {
-          if (stopRequested) break;
-          const batch = uniqueTexts.slice(i, i + batchSize);
-          let batchOk = false;
+          log(t("log_summary", { lang: langLabel, model: MODEL_NAME, total }));
 
-          for (let attempt = 0; attempt < 5; attempt++) {
+          for (let i = 0; i < total; i += batchSize) {
             if (stopRequested) break;
-            try {
-              const translated = await translateBatch(apiKey, batch, langEnglishName, wowLocale);
-              for (let k = 0; k < batch.length; k++) {
-                cache[batch[k]] = translated[k];
-              }
-              await saveCache(langCode, cache);
-              await refreshCacheCounter();
+            const batch = uniqueTexts.slice(i, i + batchSize);
+            let batchOk = false;
 
-              const done = Math.min(i + batchSize, total);
-              const pct = ((done / total) * 100).toFixed(1);
-              setStatus(t("status_progress", { code: langCode, done, total, pct }), Number(pct));
-              log(t("log_batch_ok", { code: langCode, num: Math.floor(i / batchSize) + 1, done, total, pct }));
+            for (let attempt = 0; attempt < 5; attempt++) {
+              if (stopRequested) break;
+              try {
+                const translated = await translateBatch(apiKey, batch, langEnglishName, wowLocale);
+                for (let k = 0; k < batch.length; k++) {
+                  cache[batch[k]] = translated[k];
+                }
+                await saveCache(langCode, cache);
+                await refreshCacheCounter();
 
-              batchOk = true;
-              if (done < total && pauseSec > 0 && !stopRequested) {
-                await sleepInterruptible(pauseSec);
+                const done = Math.min(i + batchSize, total);
+                const pct = ((done / total) * 100).toFixed(1);
+                setStatus(t("status_progress", { code: langCode, done, total, pct }), Number(pct));
+                log(t("log_batch_ok", { code: langCode, num: Math.floor(i / batchSize) + 1, done, total, pct }));
+
+                batchOk = true;
+                if (done < total && pauseSec > 0 && !stopRequested) {
+                  await sleepInterruptible(pauseSec);
+                }
+                break;
+              } catch (err) {
+                if (stopRequested || err.name === "AbortError") break;
+                const wait = 15 * (attempt + 1);
+                log(t("log_batch_err", { idx: i, attempt: attempt + 1, err: err.message || String(err) }));
+                log(t("log_retry", { wait }));
+                await sleepInterruptible(wait);
               }
-              break;
-            } catch (err) {
-              if (stopRequested || err.name === "AbortError") break;
-              const wait = 15 * (attempt + 1);
-              log(t("log_batch_err", { idx: i, attempt: attempt + 1, err: err.message || String(err) }));
-              log(t("log_retry", { wait }));
-              await sleepInterruptible(wait);
+            }
+
+            if (!batchOk && !stopRequested) {
+              log(t("log_batch_skipped", { idx: i }));
             }
           }
 
-          if (!batchOk && !stopRequested) {
-            log(t("log_batch_skipped", { idx: i }));
-          }
+          rebuiltText = rebuildLines(lines, parsed, cache);
         }
 
-        // Reconstruction du fichier final
-        const rebuiltText = rebuildLines(lines, parsed, cache);
-        lastOutputFilename = buildOutputFilename(file.name, langCode, method === "encrypted");
+        // Préparation des sorties
+        lastOutputFilename = buildOutputFilename(sourceName, langCode, method === "encrypted");
         lastPlainCopyText = "";
         lastPlainCopyFilename = "";
+        lastRepoGuideText = "";
+        lastRepoGuideFilename = "";
 
         if (method === "plain") {
           lastOutputText = rebuiltText;
         } else {
           if (savePlainCopy) {
             lastPlainCopyText = rebuiltText;
-            lastPlainCopyFilename = buildOutputFilename(file.name, langCode, false);
+            lastPlainCopyFilename = buildOutputFilename(sourceName, langCode, false);
           }
+          if (exportRepoGuide) {
+            const repoEnc = encodeRxpEncrypted(rebuiltText, DEFAULT_SOURCE_TAG);
+            lastRepoGuideText = repoEnc.encoded;
+            lastRepoGuideFilename = getLangGuideFilename(langCode);
+            const repoMB = (new Blob([lastRepoGuideText]).size / (1024 * 1024)).toFixed(2);
+            log(t("log_repo_export_ok", { name: lastRepoGuideFilename, size: repoMB }));
+          }
+
           log(t("log_encoding", { btag: targetBtag }));
           const enc = encodeRxpEncrypted(rebuiltText, targetBtag);
           lastOutputText = enc.encoded;
@@ -1300,11 +1702,15 @@
           log(t("log_encoded_ok", { name: lastOutputFilename, count: enc.guideCount, size: sizeMB }));
         }
 
-        showResultButtons(method, Boolean(lastPlainCopyText));
+        showResultButtons(method, Boolean(lastPlainCopyText), Boolean(lastRepoGuideText));
 
         if (stopRequested) {
           setStatus(t("status_stopped"));
           log(t("log_partial_ready", { name: lastOutputFilename }));
+        } else if (skipGemini) {
+          setStatus(t("status_done_instant", { lang: langLabel, file: sourceName }), 100);
+          log(t("log_done", { name: lastOutputFilename }));
+          downloadTextFile(lastOutputFilename, lastOutputText, false);
         } else if (total === 0) {
           setStatus(t("status_done_cache", { lang: langLabel }), 100);
           log(t("log_done", { name: lastOutputFilename }));
@@ -1334,10 +1740,21 @@
     document.getElementById("tabBtnPlain").addEventListener("click", () => switchTab("plain"));
     document.getElementById("tabBtnEncrypted").addEventListener("click", () => switchTab("encrypted"));
 
+    document.getElementById("reloadGuideBtn").addEventListener("click", () => {
+      fetchGuideForLanguage(targetLangCode, true).catch(() => {});
+    });
+
+    document.getElementById("forceTranslateChk").addEventListener("change", () => {
+      fetchGuideForLanguage(targetLangCode, false).catch(() => {});
+    });
+
     document.getElementById("targetLangSelect").addEventListener("change", (e) => {
       targetLangCode = e.target.value;
+      const langFile = getLangGuideFilename(targetLangCode);
+      document.getElementById("exportRepoGuideText").textContent = t("export_repo_guide_chk", { file: langFile });
       saveConfig();
       refreshCacheCounter();
+      fetchGuideForLanguage(targetLangCode, false).catch(() => {});
     });
 
     document.getElementById("showKeyChk").addEventListener("change", (e) => {
@@ -1357,6 +1774,15 @@
     document.getElementById("encFileInput").addEventListener("change", (e) => {
       const f = e.target.files[0];
       document.getElementById("encFileInfo").textContent = f ? `${(f.size / 1024).toFixed(1)} KB` : "";
+      document.getElementById("clearEncFileBtn").style.display = f ? "inline-block" : "none";
+      renderAutoGuideBanner();
+    });
+
+    document.getElementById("clearEncFileBtn").addEventListener("click", () => {
+      document.getElementById("encFileInput").value = "";
+      document.getElementById("encFileInfo").textContent = "";
+      document.getElementById("clearEncFileBtn").style.display = "none";
+      renderAutoGuideBanner();
     });
 
     document.getElementById("startBtn").addEventListener("click", runTranslation);
@@ -1376,6 +1802,11 @@
     document.getElementById("downloadPlainCopyBtn").addEventListener("click", () => {
       if (!lastPlainCopyText) return;
       downloadTextFile(lastPlainCopyFilename, lastPlainCopyText, false);
+    });
+
+    document.getElementById("downloadRepoGuideBtn").addEventListener("click", () => {
+      if (!lastRepoGuideText) return;
+      downloadTextFile(lastRepoGuideFilename, lastRepoGuideText, false);
     });
 
     document.getElementById("copyImportBtn").addEventListener("click", async () => {
@@ -1441,6 +1872,7 @@
     loadConfig();
     switchTab(activeMethod);
     applyUiLanguage();
+    fetchGuideForLanguage(targetLangCode, false).catch(() => {});
   </script>
 </body>
 </html>
