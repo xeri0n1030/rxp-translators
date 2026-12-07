@@ -497,7 +497,7 @@
       </div>
     </div>
 
-    <!-- Configuration commune Gemini -->
+    <!-- Configuration commune Gemini & Questie -->
     <div class="card">
       <h2 class="card-title" id="configSectionTitle"></h2>
       <div class="api-optional-note" id="apiOptionalNote"></div>
@@ -520,6 +520,13 @@
           </label>
           <button type="button" id="getKeyBtn"></button>
         </div>
+      </div>
+
+      <div class="row-flex">
+        <label class="check-label">
+          <input type="checkbox" id="useQuestieChk" checked>
+          <span id="useQuestieText"></span>
+        </label>
       </div>
 
       <div class="row-flex">
@@ -594,9 +601,74 @@
     ];
     const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 
-    // Dépôts sources pour guide_<lang>.txt (ex: guide_fr.txt, guide_en.txt, guide_es.txt) et guide.txt
+    // Dépôts sources pour guide_<lang>.txt et guide.txt
     const OWN_REPO_RAW_BASE = "https://raw.githubusercontent.com/xeri0n1030/rxp-translators/main";
     const REMOTE_REPO_RAW_BASE = "https://raw.githubusercontent.com/Inariaa/rxp_decrypter/main";
+
+    // Bases officielles QuestieDB (Forever puis Classic en secours) pour toutes les langues
+    const QUESTIE_DB_BASES = [
+      "https://raw.githubusercontent.com/Questie/QuestieDB/master/l10n/Forever",
+      "https://raw.githubusercontent.com/Questie/QuestieDB/master/l10n/Classic"
+    ];
+    const QUESTIE_ZONE_URLS = [
+      "https://raw.githubusercontent.com/Questie/Questie/master/Localization/Translations/Zones/Kalimdor.lua",
+      "https://raw.githubusercontent.com/Questie/Questie/master/Localization/Translations/Zones/EasternKingdoms.lua"
+    ];
+    const QUESTIE_SUPPORTED_LOCALES = new Set(["frFR", "deDE", "esES", "ptBR", "ruRU", "zhCN", "koKR"]);
+
+    // Correctifs supplémentaires de lieux / maîtres de vol fréquemment mal traduits par les LLM
+    const EXTRA_ZONE_FIXES = {
+      frFR: {
+        "Hammerfall": "Trépas-d'Orgrim",
+        "Trépas-du-Hammer": "Trépas-d'Orgrim",
+        "Chute-du-Marteau": "Trépas-d'Orgrim",
+        "Tarren Mill": "Moulin-de-Tarren",
+        "Southshore": "Austrivage",
+        "Refuge Pointe": "Refuge de l'Ornière",
+        "Booty Bay": "Baie-du-Butin",
+        "Grom'gol Base Camp": "Campement Grom'gol",
+        "The Crossroads": "La Croisée",
+        "Crossroads": "La Croisée",
+        "Camp Taurajo": "Camp Taurajo",
+        "Freewind Post": "Poste de Librevent",
+        "Sun Rock Retreat": "Retraite de Roche-Soleil",
+        "Shadowprey Village": "Proie-de-l'Ombre",
+        "Camp Mojache": "Camp Mojache",
+        "Splintertree Post": "Poste de Bois-Brisé",
+        "Zoram'gar Outpost": "Avant-poste de Zoram'gar",
+        "Revantusk Village": "Village des Vengebroches",
+        "Kargath": "Kargath",
+        "Flame Crest": "Corniche des Flammes",
+        "Thorium Point": "Halte du Thorium",
+        "Light's Hope Chapel": "Chapelle de l'Espoir de Lumière",
+        "Everlook": "Long-Guet",
+        "Bloodvenom Post": "Poste de la Vénéneuse",
+        "Gadgetzan": "Gadgetzan",
+        "Ratchet": "Cabestan",
+        "Cenarion Hold": "Fort Cénarien",
+        "Marshal's Refuge": "Refuge des Marshal",
+        "Darkshire": "Sombre-Comté",
+        "Lakeshire": "Comté-du-Lac",
+        "Sentinel Hill": "Colline des Sentinelles",
+        "Menethil Harbor": "Port de Menethil",
+        "Aerie Peak": "Nid-de-l'Aigle",
+        "Chillwind Camp": "Camp du Noroît",
+        "Astranaar": "Astranaar",
+        "Auberdine": "Auberdine",
+        "Feathermoon Stronghold": "Bastion de Pennelune",
+        "Nijel's Point": "Combe de Nijel",
+        "Theramore": "Theramore",
+        "Morgan's Vigil": "Veille de Morgan",
+        "Nethergarde Keep": "Rempart-du-Néant",
+        "The Sepulcher": "Le Sépulcre",
+        "Undercity": "Fossoyeuse",
+        "Stormwind": "Hurlevent",
+        "Ironforge": "Forgefer",
+        "Thunder Bluff": "Les Pitons-du-Tonnerre",
+        "Darnassus": "Darnassus",
+        "Orgrimmar": "Orgrimmar"
+      }
+    };
 
     // Clé par défaut utilisée par les fichiers guide*.txt
     const DEFAULT_CFG = [95, 86, 95, 86, 20, 1, 0, 1, 0];
@@ -649,12 +721,13 @@
         force_translate_chk: "Ignorer guide_<langue>.txt et traduire quand même depuis guide.txt via Gemini",
         save_plain_copy_chk: "Proposer aussi le téléchargement d'une copie traduite en clair (.txt)",
         export_repo_guide_chk: "Générer aussi {file} (clé par défaut) prêt à héberger sur GitHub",
-        config_section: "Langue cible & Configuration Gemini",
+        config_section: "Langue cible, Questie & Configuration Gemini",
         target_lang_label: "Langue cible :",
         model_label: "Modèle Gemini :",
         api_key_label: "Clé API Gemini :",
         show_key_chk: "Afficher",
         get_key_btn: "Obtenir une clé API",
+        use_questie_chk: "Corriger automatiquement les noms de quêtes, PNJ, objets, items et zones via QuestieDB (GitHub officiel)",
         save_key_chk: "Mémoriser la clé et le BattleTag dans le navigateur",
         batch_label: "Phrases / lot :",
         pause_label: "Pause (sec) :",
@@ -689,6 +762,11 @@
         log_decoding: "[Méthode 2] Déchiffrement du guide : {name}",
         log_decoded_ok: "[Méthode 2] Déchiffré avec succès : {count} guides extraits ({lines} lignes).",
         log_instant_skip: "[Méthode 2] {name} est prêt pour {lang} -> aucune requête Gemini nécessaire !",
+        log_questie_loading: "[Questie] Téléchargement des noms officiels ({locale}) depuis GitHub...",
+        log_questie_loaded: "[Questie] Base {locale} chargée : {quests} quêtes, {npcs} PNJ/mobs, {objects} objets, {items} items et {zones} zones.",
+        log_questie_applied: "[Questie] Corrections appliquées ({locale}) : {quests} quêtes, {items} items/PNJ/objets et {zones} zones normalisés.",
+        log_questie_skip: "[Questie] Locale {locale} non disponible dans Questie Classic (étape ignorée).",
+        log_questie_err: "[Questie] Impossible de charger les données ({err}), poursuite sans correction Questie.",
         log_encoding: "[Méthode 2] Ré-encodage pour le BattleTag {btag}...",
         log_encoded_ok: "[Méthode 2] Export import prêt : {name} ({count} guides, {size} Mo).",
         log_repo_export_ok: "[Méthode 2] Fichier dépôt prêt : {name} (clé par défaut, {size} Mo).",
@@ -743,12 +821,13 @@
         force_translate_chk: "Ignore guide_<lang>.txt and force Gemini translation from guide.txt",
         save_plain_copy_chk: "Also offer a plain-text translated copy (.txt) download",
         export_repo_guide_chk: "Also generate {file} (default key) ready to host on GitHub",
-        config_section: "Target Language & Gemini Configuration",
+        config_section: "Target Language, Questie & Gemini Configuration",
         target_lang_label: "Target language:",
         model_label: "Gemini model:",
         api_key_label: "Gemini API Key:",
         show_key_chk: "Show",
         get_key_btn: "Get API Key",
+        use_questie_chk: "Automatically fix official quest, NPC, object, item & zone names via QuestieDB (GitHub)",
         save_key_chk: "Remember API key and BattleTag in this browser",
         batch_label: "Lines / batch:",
         pause_label: "Delay (sec):",
@@ -783,6 +862,11 @@
         log_decoding: "[Method 2] Decrypting guide: {name}",
         log_decoded_ok: "[Method 2] Decrypted successfully: {count} guides extracted ({lines} lines).",
         log_instant_skip: "[Method 2] {name} is ready for {lang} -> skipping Gemini API!",
+        log_questie_loading: "[Questie] Fetching official names ({locale}) from GitHub...",
+        log_questie_loaded: "[Questie] {locale} DB loaded: {quests} quests, {npcs} NPCs/mobs, {objects} objects, {items} items & {zones} zones.",
+        log_questie_applied: "[Questie] Fixes applied ({locale}): {quests} quests, {items} items/NPCs/objects & {zones} zones normalized.",
+        log_questie_skip: "[Questie] Locale {locale} is not available in Questie Classic (skipped).",
+        log_questie_err: "[Questie] Failed to load data ({err}), continuing without Questie fixes.",
         log_encoding: "[Method 2] Re-encoding for BattleTag {btag}...",
         log_encoded_ok: "[Method 2] Import output ready: {name} ({count} guides, {size} MB).",
         log_repo_export_ok: "[Method 2] Repo file ready: {name} (default key, {size} MB).",
@@ -813,7 +897,7 @@
 
     // === État global ===
     let uiLang = "fr";
-    let activeMethod = "encrypted"; // Méthode 2 par défaut
+    let activeMethod = "encrypted";
     let targetLangCode = "FR";
     let selectedModel = DEFAULT_MODEL;
     let isRunning = false;
@@ -821,19 +905,19 @@
     let currentAbortController = null;
     let fetchSeqId = 0;
 
-    // Cache mémoire des fichiers guide*.txt téléchargés
+    // Caches mémoire
     const fetchedGuideCache = {};
+    const questieMemoryCache = {};
 
-    // État du guide auto-chargé pour la langue sélectionnée
     let autoGuideState = {
-      status: "loading", // "loading" | "ready" | "error"
+      status: "loading",
       langCode: "FR",
       fileName: "guide_fr.txt",
       isPreTranslated: false,
       raw: "",
       count: 0,
       sizeMB: "0.00",
-      sourceType: "local", // "local" | "own_raw" | "remote"
+      sourceType: "local",
       error: ""
     };
 
@@ -870,6 +954,215 @@
       if (encInput.files && encInput.files[0]) return false;
       if (document.getElementById("forceTranslateChk").checked) return false;
       return autoGuideState.status === "ready" && autoGuideState.isPreTranslated;
+    }
+
+    // === Intégration QuestieDB (quêtes, PNJ, objets, items) + Questie (zones) ===
+    function unescapeLuaString(str) {
+      return str
+        .replace(/\\"/g, '"')
+        .replace(/\\'/g, "'")
+        .replace(/\\\\/g, "\\");
+    }
+
+    // Parseur universel pour lookupQuests, lookupNpcs, lookupObjects et lookupItems
+    function parseQuestieTableLua(luaText) {
+      const map = {};
+      const re = /\[(\d+)\]\s*=\s*\{?\s*"((?:[^"\\]|\\.)*)"/g;
+      let m;
+      while ((m = re.exec(luaText)) !== null) {
+        map[m[1]] = unescapeLuaString(m[2]);
+      }
+      return map;
+    }
+
+    function parseQuestieContinentZonesLua(luaText, wowLocale) {
+      const map = {};
+      const entryRe = /\["((?:[^"\\]|\\.)+)"\]\s*=\s*\{([\s\S]*?)\n\s*\},/g;
+      const locRe = new RegExp(`\\["${wowLocale}"\\]\\s*=\\s*"((?:[^"\\\\]|\\\\.)+)"`);
+      let m;
+      while ((m = entryRe.exec(luaText)) !== null) {
+        const enName = unescapeLuaString(m[1]);
+        const locMatch = m[2].match(locRe);
+        if (locMatch) {
+          const locName = unescapeLuaString(locMatch[1]);
+          if (locName && enName.length >= 4 && locName !== enName) {
+            map[enName] = locName;
+          }
+        }
+      }
+      return map;
+    }
+
+    async function fetchQuestieLookup(folder, wowLocale) {
+      for (const base of QUESTIE_DB_BASES) {
+        try {
+          const resp = await fetch(`${base}/${folder}/${wowLocale}.lua`);
+          if (resp.ok) {
+            const parsed = parseQuestieTableLua(await resp.text());
+            if (Object.keys(parsed).length > 0) return parsed;
+          }
+        } catch {
+          // Essaie la base suivante
+        }
+      }
+      return {};
+    }
+
+    async function loadQuestieData(wowLocale) {
+      if (!QUESTIE_SUPPORTED_LOCALES.has(wowLocale)) {
+        return null;
+      }
+      if (questieMemoryCache[wowLocale]) {
+        return questieMemoryCache[wowLocale];
+      }
+
+      log(t("log_questie_loading", { locale: wowLocale }));
+
+      const [quests, npcs, objects, items, ...zoneResponses] = await Promise.all([
+        fetchQuestieLookup("lookupQuests", wowLocale),
+        fetchQuestieLookup("lookupNpcs", wowLocale),
+        fetchQuestieLookup("lookupObjects", wowLocale),
+        fetchQuestieLookup("lookupItems", wowLocale),
+        ...QUESTIE_ZONE_URLS.map(url => fetch(url).then(r => (r.ok ? r.text() : "")).catch(() => ""))
+      ]);
+
+      const zoneTranslations = {};
+      for (const luaText of zoneResponses) {
+        if (luaText) {
+          Object.assign(zoneTranslations, parseQuestieContinentZonesLua(luaText, wowLocale));
+        }
+      }
+      if (EXTRA_ZONE_FIXES[wowLocale]) {
+        Object.assign(zoneTranslations, EXTRA_ZONE_FIXES[wowLocale]);
+      }
+
+      const data = { quests, npcs, objects, items, zoneTranslations };
+      questieMemoryCache[wowLocale] = data;
+
+      log(t("log_questie_loaded", {
+        locale: wowLocale,
+        quests: Object.keys(quests).length,
+        npcs: Object.keys(npcs).length,
+        objects: Object.keys(objects).length,
+        items: Object.keys(items).length,
+        zones: Object.keys(zoneTranslations).length
+      }));
+      return data;
+    }
+
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function applyQuestieOfficialNames(fullText, questieData) {
+      if (!questieData) return { text: fullText, questCount: 0, entityCount: 0, zoneCount: 0 };
+
+      const { quests, npcs, objects, items, zoneTranslations } = questieData;
+      const lines = fullText.split("\n");
+      let questCount = 0;
+      let entityCount = 0;
+      let zoneCount = 0;
+
+      const zoneEntries = Object.entries(zoneTranslations)
+        .sort((a, b) => b[0].length - a[0].length)
+        .map(([src, dst]) => ({
+          re: new RegExp(`(?<![A-Za-zÀ-ÿ'-])${escapeRegex(src)}(?![A-Za-zÀ-ÿ'-])`, "g"),
+          dst
+        }));
+
+      // Verbes de quêtes multilingues (FR, EN, DE, ES, PT, RU, ZH, KO)
+      const questLineRe = /^(\s*\.(accept|turnin|abandon)\s+(\d+)(?:,\d+)?\s*>>\s*)(.+?)(\s*<<\s*[^|]+)?$/;
+      const verbPrefixRe = /^((?:Accepter|Rendre|Terminer|Abandonner|Accept|Turn in|Abandon|Annehmen|Abgeben|Abbrechen|Aceptar|Entregar|Aceitar|Принять|Сдать|Отменить|接受|交任务|放弃|수락|완료|포기)\s*:?\s*)(\[?)([^|]+?)(\]?)$/i;
+
+      // Lignes d'items avec ID officiel (.collect / .use / .buy)
+      const itemLineRe = /^(\s*\.(collect|use|buy)\s+(\d+)(?:,\d+)?\s*>>\s*)(.+?)(\s*<<\s*[^|]+)?$/;
+      const lootTagRe = /(\|cRXP_(?:LOOT|BUY|PICK)_)([^|]+)(\|r)/;
+      const bracketRe = /(\[)([^\[\]|]+)(\])/;
+
+      // Balises inline avec ::ID (ex: |cRXP_FRIENDLY_Nom|r::1234)
+      const inlineIdRe = /(\|cRXP_(FRIENDLY|ENEMY|LOOT|PICK|BUY)_)([^|]+)(\|r)(::(\d+))/g;
+
+      for (let i = 0; i < lines.length; i++) {
+        let line = lines[i];
+
+        // 1. Quêtes par ID officiel QuestieDB
+        const qm = line.match(questLineRe);
+        if (qm) {
+          const [, prefix, , questId, body, condSuffix = ""] = qm;
+          const officialName = quests[questId];
+          if (officialName) {
+            const vm = body.trim().match(verbPrefixRe);
+            if (vm) {
+              const [, verbPart, openBr, oldName, closeBr] = vm;
+              if (oldName.trim() !== officialName) {
+                line = `${prefix}${verbPart}${openBr}${officialName}${closeBr}${condSuffix}`;
+                questCount++;
+              }
+            }
+          }
+        }
+
+        // 2. Items par ID officiel (.collect / .use / .buy)
+        const im = line.match(itemLineRe);
+        if (im) {
+          const [, prefix, , itemId, body, condSuffix = ""] = im;
+          const officialItem = items[itemId];
+          if (officialItem) {
+            let newBody = body;
+            if (lootTagRe.test(newBody)) {
+              newBody = newBody.replace(lootTagRe, `$1${officialItem}$3`);
+            } else if (bracketRe.test(newBody)) {
+              newBody = newBody.replace(bracketRe, `$1${officialItem}$3`);
+            }
+            if (newBody !== body) {
+              line = `${prefix}${newBody}${condSuffix}`;
+              entityCount++;
+            }
+          }
+        }
+
+        // 3. Balises inline avec ::ID (PNJ, mobs, objets, items)
+        if (line.includes("::")) {
+          const replaced = line.replace(inlineIdRe, (match, p1, tagType, oldName, p4, p5, id) => {
+            let official = null;
+            if (tagType === "FRIENDLY" || tagType === "ENEMY") official = npcs[id];
+            else if (tagType === "PICK") official = objects[id] || items[id];
+            else official = items[id] || objects[id];
+
+            if (official && oldName.trim() !== official) {
+              entityCount++;
+              return `${p1}${official}${p4}${p5}`;
+            }
+            return match;
+          });
+          line = replaced;
+        }
+
+        // 4. Zones et trajets de vol sur les lignes d'instructions
+        if (zoneEntries.length > 0 && (line.includes(">>") || /^\s*[+*]/.test(line))) {
+          const splitIdx = line.indexOf(">>");
+          let head = "";
+          let tail = line;
+          if (splitIdx !== -1) {
+            head = line.slice(0, splitIdx + 2);
+            tail = line.slice(splitIdx + 2);
+          }
+
+          let updatedTail = tail;
+          for (const { re, dst } of zoneEntries) {
+            const nextTail = updatedTail.replace(re, dst);
+            if (nextTail !== updatedTail) {
+              zoneCount++;
+              updatedTail = nextTail;
+            }
+          }
+          line = head + updatedTail;
+        }
+
+        lines[i] = line;
+      }
+
+      return { text: lines.join("\n"), questCount, entityCount, zoneCount };
     }
 
     // === Chargement automatique de guide_<lang>.txt puis guide.txt en secours ===
@@ -964,7 +1257,6 @@
       const cacheOpt = forceRefresh ? "no-store" : "default";
       const candidates = [];
 
-      // 1. D'abord chercher le fichier spécifique à la langue (ex: guide_fr.txt, guide_en.txt, guide_es.txt)
       if (!forceEnglish) {
         if (isHttp) {
           candidates.push({ url: `./${langFile}`, fileName: langFile, isPreTranslated: true, sourceType: "local" });
@@ -974,7 +1266,6 @@
         candidates.push({ url: `${REMOTE_REPO_RAW_BASE}/${langFile}`, fileName: langFile, isPreTranslated: true, sourceType: "remote" });
       }
 
-      // 2. En secours (ou si traduction forcée), charger le guide de base guide.txt
       if (isHttp) {
         candidates.push({ url: "./guide.txt", fileName: "guide.txt", isPreTranslated: false, sourceType: "local" });
       } else {
@@ -1204,7 +1495,8 @@
         stripped.startsWith("]])") ||
         stripped.startsWith("step") ||
         stripped.startsWith("<<") ||
-        stripped.startsWith("#")
+        stripped.startsWith("#") ||
+        stripped.startsWith("--")
       ) {
         return null;
       }
@@ -1215,7 +1507,8 @@
       if (m) {
         prefix = indent + m[1] + m[2];
         rest = m[3];
-      } else if (stripped.startsWith(".") && stripped.includes(">>")) {
+      } else if (stripped.startsWith(".")) {
+        if (!stripped.includes(">>")) return null;
         const idx = stripped.indexOf(">>");
         const before = stripped.slice(0, idx);
         const after = stripped.slice(idx + 2);
@@ -1223,7 +1516,9 @@
         prefix = indent + before + ">>" + ws;
         rest = after.slice(ws.length);
       } else {
-        return null;
+        // Ligne d'indication / avertissement en texte libre dans une étape
+        prefix = indent;
+        rest = stripped;
       }
 
       let suffix = "";
@@ -1271,8 +1566,8 @@
         `1. Keep ALL WoW/RXP technical tags EXACTLY intact: ` +
         `|cRXP_FRIENDLY_, |cRXP_ENEMY_, |cRXP_LOOT_, |cRXP_PICK_, |cRXP_WARN_, |cRXP_BUY_, ` +
         `|cFF..., |r, |T...|t, ::ID (e.g. ::251001), and the [ and ] bracket characters themselves.\n` +
-        `2. You MUST translate the item, spell, buff, quest, zone, and NPC/enemy names INSIDE the brackets [...] and inside the color tags ` +
-        `using official World of Warcraft Classic ${langEnglishName} (${wowLocale}) terminology.\n` +
+        `2. You MUST translate ALL words, item names, quest/zone/NPC names INSIDE brackets [...] AND between color tag prefixes (e.g. |cRXP_LOOT_Head|r -> |cRXP_LOOT_Tête|r, |cRXP_WARN_Careful|r -> |cRXP_WARN_Attention|r) ` +
+        `using official World of Warcraft Classic ${langEnglishName} (${wowLocale}) terminology. Never leave English words like "Head" inside |cRXP_...|r tags.\n` +
         `3. Never insert line breaks inside a string.\n` +
         `4. Translate action verbs naturally into ${langEnglishName} (Accept, Turn in, Talk to, Hearth, Kill, Loot, Fly to, Flight Path).\n` +
         `5. Return ONLY a valid JSON array containing the exact same number of strings in the exact same order.\n\n` +
@@ -1391,6 +1686,7 @@
         if (cfg.apiKey) document.getElementById("apiKeyInput").value = cfg.apiKey;
         if (cfg.targetBtag) document.getElementById("targetBtagInput").value = cfg.targetBtag;
         if (typeof cfg.saveKey === "boolean") document.getElementById("saveKeyChk").checked = cfg.saveKey;
+        if (typeof cfg.useQuestie === "boolean") document.getElementById("useQuestieChk").checked = cfg.useQuestie;
       } catch {
         // Ignorer si localStorage est désactivé
       }
@@ -1404,7 +1700,8 @@
           targetLangCode,
           selectedModel,
           lastMethod: activeMethod,
-          saveKey
+          saveKey,
+          useQuestie: document.getElementById("useQuestieChk").checked
         };
         if (saveKey) {
           data.apiKey = document.getElementById("apiKeyInput").value.trim();
@@ -1472,6 +1769,7 @@
       document.getElementById("apiKeyLabel").textContent = t("api_key_label");
       document.getElementById("showKeyText").textContent = t("show_key_chk");
       document.getElementById("getKeyBtn").textContent = t("get_key_btn");
+      document.getElementById("useQuestieText").textContent = t("use_questie_chk");
       document.getElementById("saveKeyText").textContent = t("save_key_chk");
       document.getElementById("batchLabel").textContent = t("batch_label");
       document.getElementById("pauseLabel").textContent = t("pause_label");
@@ -1529,6 +1827,7 @@
       document.getElementById("targetLangSelect").disabled = running;
       document.getElementById("modelSelect").disabled = running;
       document.getElementById("forceTranslateChk").disabled = running;
+      document.getElementById("useQuestieChk").disabled = running;
     }
 
     function showResultButtons(method, hasPlainCopy, hasRepoGuide) {
@@ -1555,6 +1854,7 @@
       const batchSize = Math.max(1, parseInt(document.getElementById("batchSizeInput").value, 10) || 40);
       const pauseSec = Math.max(0, parseFloat(document.getElementById("pauseInput").value) || 0);
       const translateDisplayname = document.getElementById("displaynameChk").checked;
+      const useQuestie = document.getElementById("useQuestieChk").checked;
       const activeModel = selectedModel;
 
       let sourceName = "guide.txt";
@@ -1641,7 +1941,6 @@
         let total = 0;
 
         if (skipGemini) {
-          // Guide spécifique à la langue déjà prêt (ex: guide_fr.txt, guide_en.txt, guide_es.txt)
           log(t("log_instant_skip", { name: sourceName, lang: langLabel }));
           rebuiltText = lines.join("\n");
         } else {
@@ -1703,6 +2002,29 @@
           }
 
           rebuiltText = rebuildLines(lines, parsed, cache);
+        }
+
+        // === Post-traitement officiel QuestieDB (quêtes, PNJ, objets, items & zones) ===
+        if (useQuestie && !stopRequested) {
+          if (!QUESTIE_SUPPORTED_LOCALES.has(wowLocale)) {
+            if (wowLocale !== "enUS") {
+              log(t("log_questie_skip", { locale: wowLocale }));
+            }
+          } else {
+            try {
+              const questieData = await loadQuestieData(wowLocale);
+              const fixed = applyQuestieOfficialNames(rebuiltText, questieData);
+              rebuiltText = fixed.text;
+              log(t("log_questie_applied", {
+                locale: wowLocale,
+                quests: fixed.questCount,
+                items: fixed.entityCount,
+                zones: fixed.zoneCount
+              }));
+            } catch (qErr) {
+              log(t("log_questie_err", { err: qErr.message || String(qErr) }));
+            }
+          }
         }
 
         // Préparation des sorties
@@ -1778,6 +2100,10 @@
 
     document.getElementById("forceTranslateChk").addEventListener("change", () => {
       fetchGuideForLanguage(targetLangCode, false).catch(() => {});
+    });
+
+    document.getElementById("useQuestieChk").addEventListener("change", () => {
+      saveConfig();
     });
 
     document.getElementById("targetLangSelect").addEventListener("change", (e) => {
